@@ -262,4 +262,17 @@ export PATH=$(echo "$PATH" | tr ':' '\n' | grep -v python | paste -sd ":")
 
 # Machine-local, private additions (kept out of this public repo), e.g. secrets
 # or per-machine tools. Create ~/.bashrc.local on each machine as needed.
-[ -f "$HOME/.bashrc.local" ] && source "$HOME/.bashrc.local"
+#
+# This has to be an if/else rather than `[ -f ... ] && source ...`: when the file
+# is absent the test fails, the && short-circuits, and the status of the last
+# command in this file becomes 1 -- which PROMPT_COMMAND then renders as a red
+# "(1)" on the very first prompt. The else branch ends in a printf, so the
+# warning itself always leaves a zero status behind.
+#
+# The palette above is wrapped in readline's \[ \] markers, which are only valid
+# inside PS1, so the warning uses raw escapes with the same 256-color numbers.
+if [ -f "$HOME/.bashrc.local" ]; then
+  source "$HOME/.bashrc.local"
+else
+  printf '\033[1;38;5;220m⚠ warning:\033[0m no \033[38;5;250m~/.bashrc.local\033[0m found — skipping machine-local settings.\n' >&2
+fi
